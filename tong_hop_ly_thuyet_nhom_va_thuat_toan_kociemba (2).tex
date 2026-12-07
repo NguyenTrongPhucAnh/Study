@@ -1,0 +1,351 @@
+\NeedsTeXFormat{LaTeX2e}
+\documentclass[12pt,oneside,a4paper]{article}
+\usepackage[left=2cm, right=2cm, top=2cm, bottom=3cm]{geometry}
+\usepackage{amsmath,amsfonts,amssymb,amsthm}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{graphicx}
+\usepackage[american]{circuitikz}
+\usepackage{float}
+\usepackage{mathptmx}
+\usepackage{multicol}
+\usepackage{enumitem}
+\usepackage{tasks}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage[colorlinks=true, linkcolor=red!90!black, urlcolor=red!90!black]{hyperref}
+
+\everymath{\displaystyle}
+
+\definecolor{primary}{RGB}{20, 65, 115}
+\definecolor{accent}{RGB}{150, 40, 40}
+
+\newtheoremstyle{nopunct}
+  {\topsep}   % Space above
+  {\topsep}   % Space below
+  {\itshape}  % Body font
+  {}          % Indent amount
+  {\bfseries} % Theorem head font
+  {}          % Punctuation after theorem head (removed!)
+  { }         % Space after theorem head
+  {}          % Theorem head spec
+\theoremstyle{nopunct}
+
+\newtheorem{definition}{Definition}[section]
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{remark}{Remark}[section]
+\theoremstyle{definition}
+\newtheorem{bt}{}
+\renewcommand{\thebt}{\textbf{\large Q\arabic{bt}}}
+
+\newcommand{\bb}[1]{\mathbb{#1}}
+
+\newlist{questions}{enumerate}{1}
+\setlist[questions]{label=\textbf{Q$_{\mathbf{\arabic*}}$:}, leftmargin=4em}
+
+\settasks{label=\textbf{\Alph*.}, label-width=1.5em, item-indent=7mm}
+
+\title{\textbf{\color{primary}MATHEMATICAL FOUNDATIONS AND KOCIEMBA'S TWO-PHASE ALGORITHM FOR SOLVING THE $3 \times 3 \times 3$ RUBIK'S CUBE}}
+\date{}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\vspace{0.5cm}
+
+% ==============================================================================
+\section{Color Conventions, Color Ranks, and Piece Orientation}
+% ==============================================================================
+
+\subsection{Standard Cube Orientation and Color Ranks}
+We fix the standard orientation of the $3 \times 3 \times 3$ Rubik's Cube according to the colors of its 6 center pieces:
+\begin{itemize}
+    \item Face $U$ (Up): White ($W$), opposite face $D$ (Down): Yellow ($Y$).
+    \item Face $L$ (Left): Green ($G$), opposite face $R$ (Right): Blue ($B$).
+    \item Face $F$ (Front): Red ($R$), opposite face $B$ (Back): Orange ($O$).
+\end{itemize}
+\pagebreak
+\begin{definition}[Color Rank]
+Assign to each of the 6 colors (and its corresponding face defined by the center piece) a value $\mathrm{rank} \in \{1, 2, 3\}$ grouped by opposite face pairs:
+\begin{itemize}
+    \item $\mathrm{Rank}\; 1$: Colors $W, Y$ (corresponding to opposite faces $U, D$).
+    \item $\mathrm{Rank}\; 2$: Colors $G, B$ (corresponding to opposite faces $L, R$).
+    \item $\mathrm{Rank}\; 3$: Colors $R, O$ (corresponding to opposite faces $F, B$).
+\end{itemize}
+\end{definition}
+
+\begin{remark}[Sticker Structure on Each Piece]
+Every corner piece always carries 3 stickers belonging to the 3 distinct ranks $\{1, 2, 3\}$. Every edge piece always carries 2 stickers belonging to 2 distinct ranks in $\{1, 2, 3\}$.
+\end{remark}
+
+\subsection{Corner Twist ($\mathrm{twist}$) and Edge Flip ($\mathrm{flip}$)}
+
+\begin{definition}[Corner Twist -- $\mathrm{twist} \in \{0, 1, 2\}$]
+Consider any corner slot on the Rubik's Cube, viewed from the outside along the axis pointing from the center of the cube through that corner vertex:
+\begin{itemize}
+    \item $\mathrm{twist} = 0$: The $\mathrm{rank}\; 1$ sticker ($W$ or $Y$) of the corner piece lies on a $\mathrm{rank}\; 1$ face ($U$ or $D$).
+    \item $\mathrm{twist} = 1$: From the $\mathrm{twist} = 0$ position, the corner piece is rotated clockwise by $120^\circ$ around its vertex axis (when looking at the corner from outside, the $\mathrm{rank}\; 1$ sticker is shifted clockwise relative to the $\mathrm{rank}\; 1$ face).
+    \item $\mathrm{twist} = 2$: From the $\mathrm{twist} = 0$ position, the corner piece is rotated counterclockwise by $120^\circ$ around its vertex axis.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Edge Flip -- $\mathrm{flip} \in \{0, 1\}$]
+Consider any edge piece with two stickers:
+\begin{itemize}
+    \item Let $X_0, Y_0 \in \{1, 2, 3\}$ denote the color ranks of the two stickers on the edge piece ($X_0 \neq Y_0$).
+    \item Let $X_1, Y_1 \in \{1, 2, 3\}$ denote the ranks of the two faces (i.e., the color ranks of the two center pieces) on which the corresponding stickers currently rest ($X_1 \neq Y_1$).
+\end{itemize}
+The flip value of the edge piece is determined by the sign of the product $(X_0 - Y_0)(X_1 - Y_1)$:
+\[
+\mathrm{flip} = \begin{cases}
+0 & \text{if } (X_0 - Y_0)(X_1 - Y_1) > 0 \quad (\text{i.e., } (X_0 < Y_0 \Leftrightarrow X_1 < Y_1), \text{ properly oriented edge}), \\
+1 & \text{if } (X_0 - Y_0)(X_1 - Y_1) < 0 \quad (\text{i.e., } (X_0 > Y_0 \Leftrightarrow X_1 < Y_1), \text{ flipped edge}).
+\end{cases}
+\]
+\end{definition}
+
+% ==============================================================================
+\section{Algebraic Structure of Group $G_0$ and Subgroup $G_1$}
+% ==============================================================================
+
+\subsection{The Rubik's Cube Group $G_0$}
+Let $\Sigma = \{U, D, L, R, F, B\}$ be the set of 6 basic clockwise $90^\circ$ face turns (looking directly at each face from outside), and let $\Sigma^*$ be the set of all finite sequences of moves in $\Sigma$ (including the empty sequence $e$).
+
+Two sequences $x, y \in \Sigma^*$ are said to be equivalent ($x \sim y$) if applying $x$ and $y$ respectively to the solved Rubik's Cube yields two states that match identically in the position and orientation of every sticker.
+\pagebreak
+\begin{definition}[Group $G_0$]
+Consider the quotient set $G_0 = \Sigma^* / {\sim}$ equipped with the binary operation $* : G_0 \times G_0 \to G_0$ defined by $[x] * [y] = [x \cdot y]$ (performing $x$ followed by $y$). The operation $*$ is well-defined and satisfies:
+\begin{enumerate}
+    \item \textbf{Associativity:} $([x] * [y]) * [z] = [x] * ([y] * [z])$.
+    \item \textbf{Identity element:} $[e]$ satisfies $[x] * [e] = [e] * [x] = [x]$ for all $[x] \in G_0$.
+    \item \textbf{Inverse element:} For every $[x] \in G_0$, there exists $[x^{-1}] \in G_0$ (reversing the order of moves in $x$ and inverting each turn) such that $[x] * [x^{-1}] = [x^{-1}] * [x] = [e]$.
+\end{enumerate}
+Hence $(G_0, *)$ forms a group.
+\end{definition}
+
+\begin{proposition}[Orientation Invariants on $G_0$]
+Every valid reachable state in $G_0$ always satisfies two arithmetic invariants:
+\[
+\sum_{c=0}^{7} \mathrm{twist}(c) \equiv 0 \pmod 3, \qquad \sum_{e=0}^{11} \mathrm{flip}(e) \equiv 0 \pmod 2.
+\]
+\end{proposition}
+
+\begin{proposition}[Bijective Correspondence Between Group Elements and States]
+Let $\Omega$ be the set of all states of the $3 \times 3 \times 3$ Rubik's Cube reachable from the solved state. The map $f : G_0 \to \Omega$ sending each element $[x] \in G_0$ to the state $s \in \Omega$ obtained by applying $x$ to the solved cube is a bijection:
+\begin{itemize}
+    \item \textbf{Injectivity:} If $f([x_1]) = f([x_2])$, then $x_1 \sim x_2$, which implies $[x_1] = [x_2]$ in $G_0$.
+    \item \textbf{Surjectivity:} Every $s \in \Omega$ is reachable from the solved state via some sequence $x \in \Sigma^*$, so $f([x]) = s$.
+\end{itemize}
+Through this bijection, we identify each element of $G_0$ with its corresponding cube state.
+\end{proposition}
+
+\subsection{Subgroup $G_1$ and Its Characterization Theorem}
+Define the \textbf{middle layer (UD-slice)} as the set of 4 edge slots situated between the $U$ and $D$ layers (namely $FR, FL, BL, BR$), and define the \textbf{4 middle-slice edges} as the 4 edge pieces whose sticker color ranks belong to $\{2, 3\}$ (containing neither $W$ nor $Y$).
+
+\begin{definition}[Subgroup $G_1$]
+Consider the restricted generating set $\Sigma_1 = \{U, D, L^2, R^2, F^2, B^2\} \subset G_0$, where $X^2 = X * X$ denotes a $180^\circ$ turn of face $X$. The subset
+\[
+G_1 = \langle U, D, L^2, R^2, F^2, B^2 \rangle \subsetneq G_0
+\]
+is non-empty and closed under both $*$ and inversion, so $G_1$ is a subgroup of $G_0$.
+\end{definition}
+
+\begin{theorem}[Characterization Theorem of Subgroup $G_1$]
+A state $s \in G_0$ belongs to the subgroup $G_1$ if and only if it simultaneously satisfies the following three conditions:
+\begin{enumerate}
+    \item \textbf{Corner orientation preserved:} $\mathrm{twist}(c) = 0$ for every corner piece $c \in \{0, \dots, 7\}$.
+    \item \textbf{Edge orientation preserved:} $\mathrm{flip}(e) = 0$ for every edge piece $e \in \{0, \dots, 11\}$.
+    \item \textbf{Middle-slice edge set invariance:} The 4 edge pieces with color ranks $\{2, 3\}$ occupy the 4 edge slots of the middle layer (regardless of their internal permutation order).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Forward direction ($\Rightarrow$):} It is straightforward to verify directly that every generator in $\Sigma_1 = \{U, D, L^2, R^2, F^2, B^2\}$ preserves $\mathrm{twist}(c) = 0$ for all corners, preserves $\mathrm{flip}(e) = 0$ for all edges, and never moves a middle-slice edge into the $U/D$ layers or vice versa. Therefore, every combination generating $G_1$ satisfies all three conditions.
+
+\textbf{Converse direction ($\Leftarrow$):} Let $H \subseteq G_0$ be the set of all elements $x \in G_0$ whose state $f(x)$ simultaneously satisfies the three conditions above.
+\begin{itemize}
+    \item \emph{Step 1:} From the forward direction, we already have $G_1 \subseteq H$.
+    \item \emph{Step 2 (Upper bound on the order of $H$):} Any state in $H$ has all corner twists and edge flips fixed at $0$, so it is completely determined by the permutation of the 8 corners ($8!$ ways), the permutation of the 8 $U/D$-layer edges ($8!$ ways), and the permutation of the 4 middle-slice edges ($4!$ ways). However, since $H \subseteq G_0$, the parity of the 8-corner permutation must match the parity of the full 12-edge permutation (the parity invariant of the Rubik's Cube group). This constraint halves the number of feasible configurations:
+    \[
+    |H| \le \frac{8! \times 8! \times 4!}{2} = 19{,}508{,}428{,}800.
+    \]
+    \item \emph{Step 3 (Showing $|G_1|$ attains this exact upper bound):} The generators $\Sigma_1 = \{U, D, L^2, R^2, F^2, B^2\}$ generate the full symmetric group $S_8$ on the 8 corners; once the corner positions are fixed (locking the edge permutation parity), the moves of $G_1$ generate the full alternating group $A_8$ on the 8 $U/D$ edges and the full symmetric group $S_4$ on the 4 middle-slice edges subject to total parity matching the corners. Hence:
+    \[
+    |G_1| = \frac{8! \times 8! \times 4!}{2}.
+    \]
+\end{itemize}
+Since $G_1 \subseteq H$ and $|G_1| = |H|$ (both finite), it follows that $G_1 = H$.
+\end{proof}
+
+\begin{proposition}[Solvability of Phase 1]
+Every state $s \in G_0$ can always be reduced to some state $s' \in G_1$ (trivially because $s = f(x) \Rightarrow s * [x^{-1}] = [e] \in G_1$). Kociemba's algorithm decomposes the solution into two stages: finding a shortest path taking $s \in G_0 \to s' \in G_1$ (Phase 1), and then solving completely within the restricted subgroup $s' \in G_1 \to [e]$ (Phase 2).
+\end{proposition}
+
+% ==============================================================================
+\section{Phase 1: Coordinate Encoding, Heuristic, and IDA* Search}
+% ==============================================================================
+
+\subsection{State Space Encoding for Phase 1}
+To test membership in $G_1$, we map each cube state to an integer coordinate triple $(\mathrm{sumTwist}, \mathrm{sumFlip}, \mathrm{slice})$:
+
+\begin{enumerate}
+    \item \textbf{Corner twist coordinate ($\mathrm{sumTwist}$):} Index the 8 corner slots from $0$ to $7$. Since $\sum_{k=0}^{7} \mathrm{twist}(k) \equiv 0 \pmod 3$, knowing $\mathrm{twist}(0), \dots, \mathrm{twist}(6)$ uniquely determines $\mathrm{twist}(7)$. We define:
+    \[
+    \mathrm{sumTwist} = \sum_{k=0}^{6} 3^k \, \mathrm{twist}(k) \in \mathbb{N} \cap [0, 2187) \qquad (3^7 = 2187).
+    \]
+    \item \textbf{Edge flip coordinate ($\mathrm{sumFlip}$):} Index the 12 edge slots from $0$ to $11$. Since $\sum_{k=0}^{11} \mathrm{flip}(k) \equiv 0 \pmod 2$, knowing $\mathrm{flip}(0), \dots, \mathrm{flip}(10)$ uniquely determines $\mathrm{flip}(11)$. We define:
+    \[
+    \mathrm{sumFlip} = \sum_{k=0}^{10} 2^k \, \mathrm{flip}(k) \in \mathbb{N} \cap [0, 2048) \qquad (2^{11} = 2048).
+    \]
+    \item \textbf{Middle-slice edge position coordinate ($\mathrm{slice}$):} Let $0 \le p_1 < p_2 < p_3 < p_4 \le 11$ be the 4 slots currently occupied by the 4 middle-slice edge pieces (color ranks $\{2, 3\}$). The lexicographical combinatorial index of $(p_1, p_2, p_3, p_4)$ (the count of 4-element subsets lexicographically smaller than $(p_1, p_2, p_3, p_4)$) is:
+    \[
+    \mathrm{slice} = \binom{p_4}{4} + \binom{p_3}{3} + \binom{p_2}{2} + \binom{p_1}{1} \in \mathbb{N} \cap [0, 495) \qquad \left(\binom{12}{4} = 495\right),
+    \]
+    with the convention $\binom{n}{k} = 0$ if $n < k$. Let $\mathrm{GOAL\_SLICE}$ denote the value of $\mathrm{slice}$ when all 4 middle-slice edges reside in the 4 middle-layer slots.
+\end{enumerate}
+
+\textbf{Goal State of Phase 1:} Simultaneously drive the coordinate triple to the target state of $G_1$:
+\[
+\big(\mathrm{sumTwist},\; \mathrm{sumFlip},\; \mathrm{slice}\big) \longrightarrow \big(0,\; 0,\; \mathrm{GOAL\_SLICE}\big).
+\]
+
+\subsection{Constructing an Admissible Heuristic for Phase 1}
+Consider the state graph $\mathcal{G}_1 = (\Omega, E)$, where two vertices $s, s' \in \Omega$ are adjacent if there exists a single move $m$ in the 18 basic face turns $\mathcal{M}_1 = \{U, U', U^2, D, D', D^2, L, L', L^2, R, R', R^2, F, F', F^2, B, B', B^2\}$ such that $s' = s * m$. Let $h_1^*(s)$ be the minimum number of moves on $\mathcal{G}_1$ required to reach $s' \in G_1$ from $s$.
+
+\begin{definition}[Two 2D Pruning Tables for Phase 1]
+Using Breadth-First Search (BFS) run backward from the target coordinate $(0, \mathrm{GOAL\_SLICE})$ over all 18 moves $\mathcal{M}_1$ (via precomputed coordinate transition tables), we construct two lookup tables:
+\begin{itemize}
+    \item $d_{\mathrm{TS}}(\mathrm{twist}, \mathrm{slice})$: minimum number of moves to take $(\mathrm{twist}, \mathrm{slice}) \to (0, \mathrm{GOAL\_SLICE})$ (table size $2187 \times 495$).
+    \item $d_{\mathrm{FS}}(\mathrm{flip}, \mathrm{slice})$: minimum number of moves to take $(\mathrm{flip}, \mathrm{slice}) \to (0, \mathrm{GOAL\_SLICE})$ (table size $2048 \times 495$).
+\end{itemize}
+The Phase 1 heuristic function is defined by:
+\[
+h_1(s) = \max\Big\{ d_{\mathrm{TS}}\big(\mathrm{sumTwist}(s), \mathrm{slice}(s)\big),\;\; d_{\mathrm{FS}}\big(\mathrm{sumFlip}(s), \mathrm{slice}(s)\big) \Big\}.
+\]
+\end{definition}
+
+\begin{theorem}[Admissibility of $h_1$]
+For every state $s \in \Omega$, we have $0 \le h_1(s) \le h_1^*(s)$; hence IDA* using $h_1$ is guaranteed to find an optimal-length Phase 1 path.
+\end{theorem}
+
+\begin{proof}
+We show that $d_{\mathrm{TS}}(\mathrm{sumTwist}(s), \mathrm{slice}(s)) \le h_1^*(s)$ (the proof for $d_{\mathrm{FS}}$ is completely analogous):
+\begin{itemize}
+    \item If $s \in G_1$, then $\mathrm{sumTwist}(s) = 0$ and $\mathrm{slice}(s) = \mathrm{GOAL\_SLICE}$, so $d_{\mathrm{TS}}(0, \mathrm{GOAL\_SLICE}) = 0 = h_1^*(s)$.
+    \item If $s \notin G_1$, consider a shortest path of length $k = h_1^*(s)$ in $\mathcal{G}_1$:
+    \[
+    s = s_0 \xrightarrow{m_1} s_1 \xrightarrow{m_2} \cdots \xrightarrow{m_k} s_k \in G_1, \quad \text{with } s_i \notin G_1 \; (\forall i < k).
+    \]
+    Projecting this sequence of states onto the coordinate space $(\mathrm{sumTwist}, \mathrm{slice})$ yields a valid walk of length $k$ from $(\mathrm{sumTwist}(s_0), \mathrm{slice}(s_0))$ to $(\mathrm{sumTwist}(s_k), \mathrm{slice}(s_k)) = (0, \mathrm{GOAL\_SLICE})$ in the coordinate transition graph. Because BFS from $(0, \mathrm{GOAL\_SLICE})$ always finds the shortest path distance between two vertices, we obtain:
+    \[
+    d_{\mathrm{TS}}\big(\mathrm{sumTwist}(s), \mathrm{slice}(s)\big) \le k = h_1^*(s).
+    \]
+\end{itemize}
+Similarly, $d_{\mathrm{FS}}(\mathrm{sumFlip}(s), \mathrm{slice}(s)) \le h_1^*(s)$. Taking the maximum of both lower bounds yields:
+\[
+0 \le h_1(s) = \max\Big\{ d_{\mathrm{TS}}\big(\mathrm{sumTwist}(s), \mathrm{slice}(s)\big),\;\; d_{\mathrm{FS}}\big(\mathrm{sumFlip}(s), \mathrm{slice}(s)\big) \Big\} \le h_1^*(s).
+\]
+\end{proof}
+
+% ==============================================================================
+\section{Phase 2: Permutations in $G_1$, Heuristic, and IDA* Search}
+% ==============================================================================
+
+\subsection{Permutation Encoding Within Subgroup $G_1$}
+Once a state $s \in G_1$ is reached, every corner has $\mathrm{twist} = 0$, every edge has $\mathrm{flip} = 0$, and the 4 middle-slice edges are confined to the 4 middle-layer slots. In Phase 2, we are restricted to the 10 moves that preserve $G_1$:
+\[
+\mathcal{M}_2 = \{U, U', U^2, D, D', D^2, L^2, R^2, F^2, B^2\}
+\]
+to bring $s \in G_1$ to the solved identity state $[e]$. We encode the configuration of $s \in G_1$ into three lexicographical permutation indices (Lehmer code / factoradic representation):
+
+\begin{enumerate}
+    \item \textbf{Permutation of the 8 corners ($cp$):} Index the 8 solved corners from $0$ to $7$ (solved order $[0, 1, \dots, 7]$). Given the current permutation array $p_C[0\dots 7]$, let the inversion count after position $i$ be:
+    \[
+    \mathrm{cntCP}[i] = \#\big\{ j > i \;\big|\; p_C[i] > p_C[j] \big\}.
+    \]
+    The lexicographical index of the corner permutation is:
+    \[
+    cp = \sum_{k=0}^{7} \mathrm{cntCP}[k] \cdot (7 - k)! \in \mathbb{N} \cap [0, 40320) \qquad (8! = 40320).
+    \]
+    \item \textbf{Permutation of the 8 $U/D$-layer edges ($ud$):} Index the 8 solved $U/D$ edges from $0$ to $7$. Given the current permutation array $p_{UD}[0\dots 7]$, let:
+    \[
+    \mathrm{cntUD}[i] = \#\big\{ j > i \;\big|\; p_{UD}[i] > p_{UD}[j] \big\}.
+    \]
+    The lexicographical index of the $U/D$-edge permutation is:
+    \[
+    ud = \sum_{k=0}^{7} \mathrm{cntUD}[k] \cdot (7 - k)! \in \mathbb{N} \cap [0, 40320) \qquad (8! = 40320).
+    \]
+    \item \textbf{Permutation of the 4 middle-slice edges ($me$):} Index the 4 solved middle-slice edges from $0$ to $3$. Given the current permutation array $p_M[0\dots 3]$, let:
+    \[
+    \mathrm{cntM}[i] = \#\big\{ j > i \;\big|\; p_M[i] > p_M[j] \big\}.
+    \]
+    The lexicographical index of the middle-slice edge permutation is:
+    \[
+    me = \sum_{k=0}^{3} \mathrm{cntM}[k] \cdot (3 - k)! \in \mathbb{N} \cap [0, 24) \qquad (4! = 24).
+    \]
+\end{enumerate}
+
+\textbf{Goal State of Phase 2:} Simultaneously drive all three permutation coordinates to the solved state $[e]$:
+\[
+(cp,\; ud,\; me) \longrightarrow (0,\; 0,\; 0).
+\]
+
+\subsection{Constructing an Admissible Heuristic for Phase 2}
+Let $h_2^*(s)$ denote the minimum number of moves using the 10-move set $\mathcal{M}_2$ required to take $s \in G_1$ to the solved state $s_0 = [e]$.
+
+\begin{definition}[Two 2D Pruning Tables for Phase 2]
+Running reverse BFS from the target $(0, 0)$ over the 10-move set $\mathcal{M}_2$, we build two distance tables:
+\begin{itemize}
+    \item $d_{\mathrm{CPM}}(cp, me)$: minimum number of moves in $\mathcal{M}_2$ to take $(cp, me) \to (0, 0)$ (size $40320 \times 24 = 967{,}680$ entries).
+    \item $d_{\mathrm{UDM}}(ud, me)$: minimum number of moves in $\mathcal{M}_2$ to take $(ud, me) \to (0, 0)$ (size $40320 \times 24 = 967{,}680$ entries).
+\end{itemize}
+The Phase 2 heuristic function is:
+\[
+h_2(s) = \max\Big\{ d_{\mathrm{CPM}}\big(cp(s), me(s)\big),\;\; d_{\mathrm{UDM}}\big(ud(s), me(s)\big) \Big\}.
+\]
+\end{definition}
+
+\begin{proposition}[Admissibility of $h_2$]
+By projecting shortest paths in $G_1$ onto the coordinate pairs $(cp, me)$ and $(ud, me)$ analogously to Phase 1, we have $d_{\mathrm{CPM}}(cp(s), me(s)) \le h_2^*(s)$ and $d_{\mathrm{UDM}}(ud(s), me(s)) \le h_2^*(s)$. Therefore:
+\[
+0 \le h_2(s) = \max\Big\{ d_{\mathrm{CPM}}\big(cp(s), me(s)\big),\;\; d_{\mathrm{UDM}}\big(ud(s), me(s)\big) \Big\} \le h_2^*(s),
+\]
+ensuring that IDA* in Phase 2 always finds an optimal Phase 2 solution for any given intermediate state $s \in G_1$.
+\end{proposition}
+
+% ==============================================================================
+\section{Two-Phase Integration and Iterative Solution Optimization (Further Search)}
+% ==============================================================================
+
+\subsection{Triangle Inequality Across the Two Phases}
+Let $s_{\mathrm{start}} \in G_0$ be the initial scrambled state and $s_0 = [e]$ be the solved state. Decomposing the search through an intermediate waypoint $s_1 \in G_1$ obeys:
+\[
+d(s_{\mathrm{start}}, s_0) \le d_{\mathrm{Phase\,1}}(s_{\mathrm{start}}, s_1) + d_{\mathrm{Phase\,2}}(s_1, s_0).
+\]
+Although Phase 1 IDA* finds a shortest path $P_1$ into $G_1$ and Phase 2 IDA* finds a shortest path $P_2$ from $s_1$ to $s_0$, the combined length $|P_1| + |P_2|$ of the first solution found is not necessarily globally minimal: an alternative Phase 1 path $P_1'$ that is slightly longer may land on a different waypoint $s_1' \in G_1$ located much closer to $s_0$, yielding $|P_1'| + |P_2'| < |P_1| + |P_2|$.
+
+\subsection{Continuous Solution Refinement Algorithm}
+To reduce the total move count after obtaining an initial solution, we retain the Phase 1 IDA* search tree and iteratively prune branches using the best total length found so far:
+
+\begin{enumerate}
+    \item \textbf{Initialization:} Set the best total move count record $\mathrm{best\_total} = +\infty$, and initialize the Phase 1 search bound to $\mathrm{bound}_1 = h_1(s_{\mathrm{start}})$.
+    \item \textbf{Phase 1 IDA* traversal at threshold $\mathrm{bound}_1$:}
+    \begin{itemize}
+        \item Whenever the search reaches a state $s_1 \in G_1$ with coordinates $(0, 0, \mathrm{GOAL\_SLICE})$ via a move sequence $P_1$ of length $d_1 = |P_1|$:
+        \item Compute the maximum allowable depth for Phase 2 in order to beat the current record:
+        \[
+        \mathrm{max\_d}_2 = \mathrm{best\_total} - d_1 - 1.
+        \]
+        \item If $\mathrm{max\_d}_2 \ge h_2(s_1)$, invoke Phase 2 IDA* starting from $s_1$ with depth upper bound $\mathrm{max\_d}_2$. If a Phase 2 path $P_2$ is found with $d_1 + |P_2| < \mathrm{best\_total}$, update $\mathrm{best\_total} = d_1 + |P_2|$ and record the improved full solution $P_1 \cdot P_2$.
+        \item Continue backtracking in the Phase 1 search tree to explore remaining sibling branches within the same threshold $\mathrm{bound}_1$.
+    \end{itemize}
+    \item \textbf{Incrementing the Phase 1 threshold:} Once all branches within $\mathrm{bound}_1$ have been exhausted, increase $\mathrm{bound}_1$ to the next depth level (exploring deeper Phase 1 paths) and repeat Step 2.
+    \item \textbf{Termination criteria:} Stop when a target move count is achieved, the allotted time budget expires, or $\mathrm{bound}_1 \ge \mathrm{best\_total}$ (at which point no path can improve upon $\mathrm{best\_total}$).
+\end{enumerate}
+
+\end{document}
